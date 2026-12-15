@@ -1,0 +1,152 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isValidGradeString(val) {
+      return val is string &&
+        val.size() <= 16 &&
+        val.matches('^([0-9]{1,5}(\\.[0-9]{1,2})?|Abs|abs|absent|\\.\\.|\\.|\\?|غ)?$');
+    }
+
+    function isValidStudentRecord(data, studentId) {
+      return data.keys().hasAll([
+        'id',
+        'serialNumber',
+        'classGroup',
+        'name',
+        'code',
+        'monthExam1',
+        'eval1',
+        'eval2',
+        'eval3',
+        'eval4',
+        'eval5',
+        'monthExam2'
+      ]) &&
+      data.keys().hasOnly([
+        'id',
+        'serialNumber',
+        'classGroup',
+        'name',
+        'code',
+        'monthExam1',
+        'eval1',
+        'eval2',
+        'eval3',
+        'eval4',
+        'eval5',
+        'monthExam2',
+        'isCustom',
+        'updatedAt'
+      ]) &&
+      data.id is string && data.id == studentId && data.id.size() >= 1 && data.id.size() <= 64 &&
+      data.serialNumber is number && data.serialNumber >= 1 && data.serialNumber <= 10000 &&
+      data.classGroup is string && data.classGroup.size() >= 1 && data.classGroup.size() <= 16 &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+      data.code is string && data.code.size() >= 1 && data.code.size() <= 24 &&
+      isValidGradeString(data.monthExam1) &&
+      isValidGradeString(data.eval1) &&
+      isValidGradeString(data.eval2) &&
+      isValidGradeString(data.eval3) &&
+      isValidGradeString(data.eval4) &&
+      isValidGradeString(data.eval5) &&
+      isValidGradeString(data.monthExam2);
+    }
+
+    function isValidSubjectConfig(data, subjectId) {
+      return data.keys().hasAll([
+        'id',
+        'teacherCode',
+        'teacherName',
+        'subjectName',
+        'columns',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id',
+        'teacherCode',
+        'teacherName',
+        'subjectName',
+        'columns',
+        'updatedAt'
+      ]) &&
+      data.id is string && data.id == subjectId && data.id.size() >= 1 && data.id.size() <= 64 &&
+      data.teacherCode is string && data.teacherCode.size() >= 1 && data.teacherCode.size() <= 24 &&
+      data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 120 &&
+      data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 80 &&
+      data.columns is list && data.columns.size() >= 1 && data.columns.size() <= 60 &&
+      data.columns[0] is map &&
+      data.updatedAt is number;
+    }
+
+    function isValidSubjectGradeDoc(data, gradeId) {
+      return data.keys().hasAll([
+        'id',
+        'subjectId',
+        'studentId',
+        'scores',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id',
+        'subjectId',
+        'studentId',
+        'scores',
+        'updatedAt'
+      ]) &&
+      data.id is string && data.id == gradeId && data.id.size() >= 1 && data.id.size() <= 128 &&
+      data.subjectId is string && data.subjectId.size() >= 1 && data.subjectId.size() <= 64 &&
+      data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 64 &&
+      data.id == (data.subjectId + '__' + data.studentId) &&
+      data.scores is map && data.scores.size() <= 60 &&
+      data.updatedAt is number;
+    }
+
+    function isValidSeedStatus(data) {
+      return data.keys().hasAll(['seeded', 'updatedAt']) &&
+        data.keys().hasOnly(['seeded', 'entries', 'updatedAt']) &&
+        data.seeded is bool &&
+        (!('entries' in data) || (data.entries is map && data.entries.size() <= 500)) &&
+        data.updatedAt is number;
+    }
+
+    match /students/{studentId} {
+      allow read: if true;
+      allow create, update: if isValidId(studentId) && isValidStudentRecord(incoming(), studentId);
+      allow delete: if isValidId(studentId);
+    }
+
+    match /subjects/{subjectId} {
+      allow read: if true;
+      allow create, update: if isValidId(subjectId) && isValidSubjectConfig(incoming(), subjectId);
+      allow delete: if isValidId(subjectId);
+    }
+
+    match /subject_grades/{gradeId} {
+      allow read: if true;
+      allow create, update: if isValidId(gradeId) && isValidSubjectGradeDoc(incoming(), gradeId);
+      allow delete: if isValidId(gradeId);
+    }
+
+    match /portal_meta/{metaId} {
+      allow read: if metaId == 'seed_status' || metaId == 'subjects_seed_status' || metaId == 'empty_evals_v3' || metaId == 'deleted_registry';
+      allow create, update: if (metaId == 'seed_status' || metaId == 'subjects_seed_status' || metaId == 'empty_evals_v3' || metaId == 'deleted_registry') && isValidSeedStatus(incoming());
+    }
+
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+  }
+}

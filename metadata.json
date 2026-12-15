@@ -1,0 +1,6 @@
+{
+  "name": "Education School Portal",
+  "description": "School portal for students to view assessment results and teachers to manage student grades.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,218 @@
+{
+  "entities": {
+    "StudentRecord": {
+      "title": "StudentRecord",
+      "description": "Represents a student in the school portal along with their class group, unique code, and evaluation scores.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the student document.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "serialNumber": {
+          "type": "number",
+          "description": "Row number within the student's class group."
+        },
+        "classGroup": {
+          "type": "string",
+          "description": "Class section identifier such as 8A or 8B.",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "name": {
+          "type": "string",
+          "description": "Full name of the student.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "code": {
+          "type": "string",
+          "description": "Student unique code used for lookup and login.",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "monthExam1": {
+          "type": "string",
+          "description": "First monthly exam score or status symbol.",
+          "maxLength": 16
+        },
+        "eval1": {
+          "type": "string",
+          "description": "Evaluation 1 score or status symbol.",
+          "maxLength": 16
+        },
+        "eval2": {
+          "type": "string",
+          "description": "Evaluation 2 score or status symbol.",
+          "maxLength": 16
+        },
+        "eval3": {
+          "type": "string",
+          "description": "Evaluation 3 score or status symbol.",
+          "maxLength": 16
+        },
+        "eval4": {
+          "type": "string",
+          "description": "Evaluation 4 score or status symbol.",
+          "maxLength": 16
+        },
+        "eval5": {
+          "type": "string",
+          "description": "Evaluation 5 score or status symbol.",
+          "maxLength": 16
+        },
+        "monthExam2": {
+          "type": "string",
+          "description": "Second monthly exam score or status symbol.",
+          "maxLength": 16
+        },
+        "isCustom": {
+          "type": "boolean",
+          "description": "Whether the student was added after the initial CSV import."
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Epoch timestamp in milliseconds of the last update."
+        }
+      },
+      "required": [
+        "id",
+        "serialNumber",
+        "classGroup",
+        "name",
+        "code",
+        "monthExam1",
+        "eval1",
+        "eval2",
+        "eval3",
+        "eval4",
+        "eval5",
+        "monthExam2"
+      ]
+    },
+    "SubjectConfig": {
+      "title": "SubjectConfig",
+      "description": "Stores a teacher's isolated subject workspace configuration, unique login code, and dynamic list of evaluation columns.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique subject identifier.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teacherCode": {
+          "type": "string",
+          "description": "Unique login code for the teacher of this subject.",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "teacherName": {
+          "type": "string",
+          "description": "Display name of the teacher.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "subjectName": {
+          "type": "string",
+          "description": "Name of the academic subject.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "columns": {
+          "type": "array",
+          "description": "Ordered list of evaluation columns configured by this teacher."
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Epoch timestamp in milliseconds."
+        }
+      },
+      "required": [
+        "id",
+        "teacherCode",
+        "teacherName",
+        "subjectName",
+        "columns",
+        "updatedAt"
+      ]
+    },
+    "SubjectGradeDoc": {
+      "title": "SubjectGradeDoc",
+      "description": "Stores a student's dynamic evaluation scores for a specific subject.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Composite key ${subjectId}__${studentId}.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subjectId": {
+          "type": "string",
+          "description": "Reference to the SubjectConfig document ID.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Reference to the StudentRecord document ID.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "scores": {
+          "type": "object",
+          "description": "Map of evaluation column IDs to score strings."
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Epoch timestamp in milliseconds."
+        }
+      },
+      "required": ["id", "subjectId", "studentId", "scores", "updatedAt"]
+    },
+    "PortalSeedStatus": {
+      "title": "PortalSeedStatus",
+      "description": "Tracks portal seeding metadata and cross-device deleted students registry.",
+      "type": "object",
+      "properties": {
+        "seeded": {
+          "type": "boolean",
+          "description": "True once initial CSV records or registry have been initialized."
+        },
+        "entries": {
+          "type": "object",
+          "description": "Optional map of deleted student codes to DeletedStudentInfo objects."
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Epoch timestamp in milliseconds."
+        }
+      },
+      "required": ["seeded", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/StudentRecord" },
+      "description": "Stores all student grade records for the school portal."
+    },
+    "/subjects/{subjectId}": {
+      "schema": { "$ref": "#/entities/SubjectConfig" },
+      "description": "Stores multi-teacher subject configurations and dynamic evaluation columns."
+    },
+    "/subject_grades/{gradeId}": {
+      "schema": { "$ref": "#/entities/SubjectGradeDoc" },
+      "description": "Stores per-subject dynamic evaluation scores for each student."
+    },
+    "/portal_meta/{metaId}": {
+      "schema": { "$ref": "#/entities/PortalSeedStatus" },
+      "description": "Stores metadata about initial CSV seeding and cross-device deleted student registry."
+    }
+  }
+}
